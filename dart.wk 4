@@ -1,0 +1,143 @@
+// ...existing code...
+import 'dart:io';
+
+String reverseString(String s) => s.split('').reversed.join();
+
+void stringManipulationExamples(String input) {
+  print('\n--- String Manipulation ---');
+  // Concatenation & Interpolation
+  String concat = input + ' - appended';
+  print('Concatenation: ' + concat);
+  print('Interpolation: Result: $input');
+
+  // Substring (safe)
+  String sub = input.length >= 5 ? input.substring(0, 5) : input;
+  print('Substring (0..5): $sub');
+
+  // Case conversion
+  print('Upper: ${input.toUpperCase()}');
+  print('Lower: ${input.toLowerCase()}');
+
+  // Reverse & length
+  print('Reversed: ${reverseString(input)}');
+  print('Length: ${input.length}');
+}
+
+void collectionsExamples() {
+  print('\n--- Collections: Lists, Sets, Maps ---');
+
+  // List
+  List<String> list = ['apple', 'banana'];
+  list.add('cherry');
+  list.remove('banana');
+  print('List contents:');
+  for (var item in list) print('- $item');
+
+  // Set
+  Set<int> set = {1, 2, 3};
+  set.add(2); // ignored (unique)
+  set.add(4);
+  set.remove(1);
+  print('Set contents: ${set.toList()} (good for unique items)');
+
+  // Map
+  Map<String, int> map = {'alice': 30, 'bob': 25};
+  map['carol'] = 22;
+  map.remove('bob');
+  print('Map contents:');
+  map.forEach((k, v) => print('- $k: $v'));
+}
+
+Future<void> fileHandlingExamples(String fileIn, String fileOut) async {
+  print('\n--- File Handling ---');
+  try {
+    // Read if exists
+    if (await File(fileIn).exists()) {
+      String content = await File(fileIn).readAsString();
+      print('Read from $fileIn (${content.length} bytes).');
+    } else {
+      print('$fileIn does not exist; skipping read.');
+    }
+
+    // Write/append demonstration
+    String data = 'Sample written at ${DateTime.now().toIso8601String()}\n';
+    await File(fileOut).writeAsString(data, mode: FileMode.append);
+    print('Appended to $fileOut');
+  } catch (e) {
+    print('File operation error: $e');
+  }
+}
+
+void dateTimeExamples() {
+  print('\n--- Date and Time ---');
+  DateTime now = DateTime.now();
+  print('Now (ISO): ${now.toIso8601String()}');
+
+  // Add/subtract
+  DateTime tomorrow = now.add(Duration(days: 1));
+  DateTime lastWeek = now.subtract(Duration(days: 7));
+  print('Tomorrow: ${tomorrow.toIso8601String()}');
+  print('Last week: ${lastWeek.toIso8601String()}');
+
+  // Parse and difference
+  DateTime parsed = DateTime.parse(now.toIso8601String());
+  Duration diff = now.difference(parsed); // should be small
+  print('Parsed equals now? ${diff.inSeconds == 0}');
+  print('Days between lastWeek and now: ${now.difference(lastWeek).inDays}');
+}
+
+class Entry {
+  final String original;
+  final String reversed;
+  final String upper;
+  final int length;
+  final DateTime timestamp;
+
+  Entry(this.original)
+      : reversed = reverseString(original),
+        upper = original.toUpperCase(),
+        length = original.length,
+        timestamp = DateTime.now();
+
+  @override
+  String toString() =>
+      '[${timestamp.toIso8601String()}] original="$original" reversed="$reversed" upper="$upper" length=$length';
+}
+
+Future<void> interactiveApp(String storageFile) async {
+  print('\n--- Interactive String Logger ---');
+  List<Entry> entries = [];
+
+  stdout.write('Enter text (empty to finish): ');
+  String? line = stdin.readLineSync();
+  while (line != null && line.trim().isNotEmpty) {
+    var e = Entry(line.trim());
+    entries.add(e);
+    // Append to file
+    try {
+      await File(storageFile).writeAsString(e.toString() + '\n', mode: FileMode.append);
+      print('Saved: ${e.toString()}');
+    } catch (err) {
+      print('Failed to save entry: $err');
+    }
+
+    stdout.write('Enter text (empty to finish): ');
+    line = stdin.readLineSync();
+  }
+
+  print('\nAll entries in memory:');
+  for (var e in entries) print('- ${e.toString()}');
+}
+
+Future<void> main() async {
+  // Examples
+  stringManipulationExamples('HelloDart');
+  collectionsExamples();
+  await fileHandlingExamples('input_sample.txt', 'output_log.txt');
+  dateTimeExamples();
+
+  // Small combined application
+  await interactiveApp('entries_log.txt');
+
+  print('\nDone.');
+}
